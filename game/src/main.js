@@ -9,6 +9,7 @@ import { gather, craft, eat, attack, craftableList } from './craft.js';
 import { Effects } from './effects.js';
 import { drawGame } from './render.js';
 import { setupShot } from './shots.js';
+import { loadSprites } from './sprites.js';
 import { clamp, dist } from './random.js';
 
 const canvas = document.getElementById('game');
@@ -142,6 +143,21 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Hook untuk Playwright test (dipasang awal supaya state bisa dibaca
+// selagi sprite dimuat).
+window.__game = {
+  get state() { return S; },
+  get player() { return S.player; },
+  get world() { return S.world; },
+  get enemies() { return S.enemies; },
+  shot: S.shot,
+  version: 'pulau-bertahan-v2',
+};
+
+// Muat sprite hand-drawn sebelum frame pertama (gagal load -> fallback
+// ke art kode di render.js, game tetap jalan).
+await loadSprites();
+
 // Mode screenshot: setup keadaan tetap, lalu render.
 if (S.shot) {
   setupShot(S, clamp(S.shot, 1, 4));
@@ -154,13 +170,3 @@ if (S.shot) {
   setBanner('Kumpulkan kayu & batu — buat Api Unggun sebelum malam!', 4);
   requestAnimationFrame(frame);
 }
-
-// Hook untuk Playwright test.
-window.__game = {
-  get state() { return S; },
-  get player() { return S.player; },
-  get world() { return S.world; },
-  get enemies() { return S.enemies; },
-  shot: S.shot,
-  version: 'pulau-bertahan-v1',
-};

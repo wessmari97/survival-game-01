@@ -47,4 +47,4 @@ const dossier = buildDossier(out, {
 writeFileSync(join(out, 'dossier.json'), dossier);
 const shots = JSON.parse(new TextDecoder().decode(dossier)).images?.length ?? 0;
 if (shots !== 4) throw new Error(`expected 4 screenshots in the dossier, got ${shots}`);
-console.log(`Pulau Bertahan v1: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);
+console.log(`Pulau Bertahan v2: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);

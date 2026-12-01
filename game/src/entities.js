@@ -14,10 +14,10 @@ export function makePlayer(x, y) {
   };
 }
 export function makeBoar(x, y) {
-  return { kind: 'boar', x, y, r: 22, hp: CFG.enemies.boar.hp, state: 'wander', tx: x, ty: y, wt: 0, cd: 0, hurtT: 0, phase: Math.random() * 6.28 };
+  return { kind: 'boar', x, y, r: 22, hp: CFG.enemies.boar.hp, state: 'wander', tx: x, ty: y, wt: 0, cd: 0, hurtT: 0, face: 1, phase: Math.random() * 6.28 };
 }
 export function makeWolf(x, y) {
-  return { kind: 'wolf', x, y, r: 20, hp: CFG.enemies.wolf.hp, state: 'hunt', cd: 0, hurtT: 0, phase: Math.random() * 6.28 };
+  return { kind: 'wolf', x, y, r: 20, hp: CFG.enemies.wolf.hp, state: 'hunt', cd: 0, hurtT: 0, face: 1, phase: Math.random() * 6.28 };
 }
 export function makeBird(x, y) {
   return { kind: 'bird', x, y, vx: 40 + Math.random() * 30, vy: 0, phase: Math.random() * 6.28 };
@@ -49,10 +49,12 @@ export function updateBoar(b, p, dt, fx) {
     b.wt -= dt;
     if (b.wt <= 0) { b.tx = b.x + (Math.random() - 0.5) * 300; b.ty = b.y + (Math.random() - 0.5) * 300; b.wt = 2 + Math.random() * 3; }
     const a = angTo(b.x, b.y, b.tx, b.ty);
+    b.face = Math.sign(Math.cos(a)) || b.face;
     b.x += Math.cos(a) * 34 * dt; b.y += Math.sin(a) * 34 * dt;
     if (d < 150) b.state = 'charge';
   } else if (b.state === 'charge') {
     const a = angTo(b.x, b.y, p.x, p.y);
+    b.face = Math.sign(Math.cos(a)) || b.face;
     b.x += Math.cos(a) * CFG.enemies.boar.chargeSpeed * dt;
     b.y += Math.sin(a) * CFG.enemies.boar.chargeSpeed * dt;
     if (d < CFG.enemies.boar.range + p.r && b.cd <= 0) {
@@ -70,12 +72,14 @@ export function updateWolf(wf, p, dt, world, fx) {
   for (const s of world.structures || []) {
     if (s.type === 'campfire' && dist(wf.x, wf.y, s.x, s.y) < CFG.campfire.wolfKeepOut) {
       const a = angTo(s.x, s.y, wf.x, wf.y);
+      wf.face = Math.sign(Math.cos(a)) || wf.face;
       wf.x += Math.cos(a) * 150 * dt; wf.y += Math.sin(a) * 150 * dt;
       return;
     }
   }
   const d = dist(wf.x, wf.y, p.x, p.y);
   const a = angTo(wf.x, wf.y, p.x, p.y);
+  wf.face = Math.sign(Math.cos(a)) || wf.face;
   const sp = CFG.enemies.wolf.speed * (d > 320 ? 0.7 : 1);
   wf.x += Math.cos(a) * sp * dt; wf.y += Math.sin(a) * sp * dt;
   if (d < CFG.enemies.wolf.range + p.r && wf.cd <= 0) {

@@ -5,6 +5,7 @@
 import { CFG, RES_NAMES, RES_ICON } from './config.js';
 import { daylight, skyColor, isNight } from './world.js';
 import { clamp, lerp } from './random.js';
+import { SPRITES, spriteReady } from './sprites.js';
 
 const TAU = Math.PI * 2;
 
@@ -65,6 +66,8 @@ function drawTerrain(ctx, S) {
     ctx.fillStyle = 'rgba(47,107,42,0.55)';
     ctx.beginPath(); ctx.ellipse(j.x, j.y, j.r, j.r * 0.7, 0, 0, TAU); ctx.fill();
   }
+  // Dekorasi tanah (rumput, bunga, kerikil) — bikin tanah tidak datar.
+  drawDecor(ctx, world);
   // Kolam.
   ctx.fillStyle = CFG.colors.water;
   ctx.beginPath(); ctx.ellipse(world.pond.x, world.pond.y, world.pond.rx, world.pond.ry, 0, 0, TAU); ctx.fill();
@@ -75,6 +78,32 @@ function drawTerrain(ctx, S) {
   ctx.beginPath(); ctx.ellipse(W / 2, H / 2, W / 2 - 60, H / 2 - 60, 0, 0, TAU); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 9;
   ctx.beginPath(); ctx.ellipse(W / 2, H / 2, W / 2 - 95, H / 2 - 95, 0, 0, TAU); ctx.stroke();
+}
+
+function drawDecor(ctx, world) {
+  const decor = world.decor || [];
+  for (const d of decor) {
+    if (d.kind === 'tuft') {
+      ctx.strokeStyle = 'rgba(46,110,52,0.8)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath(); ctx.moveTo(d.x + i * 4, d.y); ctx.lineTo(d.x + i * 5 + d.phase, d.y - 9 - Math.abs(i)); ctx.stroke();
+      }
+    } else if (d.kind === 'flower') {
+      ctx.strokeStyle = '#3f7d33'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y - 7); ctx.stroke();
+      ctx.fillStyle = d.phase > 0.5 ? '#ffd94a' : '#ff9ecf';
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU;
+        ctx.beginPath(); ctx.arc(d.x + Math.cos(a) * 3.4, d.y - 9 + Math.sin(a) * 3.4, 2.2, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#ff8a3d'; ctx.beginPath(); ctx.arc(d.x, d.y - 9, 2, 0, TAU); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(120,124,128,0.85)';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, 5, 3.4, d.phase, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.ellipse(d.x - 1.5, d.y - 1, 2, 1.2, d.phase, 0, TAU); ctx.fill();
+    }
+  }
 }
 
 function drawNodes(ctx, S) {
@@ -93,33 +122,54 @@ function drawNodes(ctx, S) {
 
 function drawPalm(ctx, x, y, t, phase, hurt) {
   const sway = Math.sin(t * 1.1 + phase) * 0.06;
-  ctx.save(); ctx.translate(x, y);
-  // Bayangan.
-  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(4, 4, 26, 10, 0, 0, TAU); ctx.fill();
-  // Batang melengkung.
-  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -34, 14 + sway * 30, -62); ctx.stroke();
-  ctx.strokeStyle = '#a8763e'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(7, -34, 13 + sway * 30, -56); ctx.stroke();
-  // Daun pelepah.
-  ctx.translate(14 + sway * 30, -62);
-  ctx.rotate(sway);
-  for (let i = 0; i < 6; i++) {
-    const a = -Math.PI * 0.15 - (i / 5) * Math.PI * 0.7;
-    ctx.strokeStyle = i % 2 ? CFG.colors.leaf : CFG.colors.leafLight;
-    ctx.lineWidth = 7; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(Math.cos(a) * 26, Math.sin(a) * 26 - 6, Math.cos(a) * 44, Math.sin(a) * 44 + 14);
-    ctx.stroke();
+  const img = SPRITES.palm;
+  if (spriteReady(img)) {
+    // Sprite palem hand-drawn: alas di (x, y+6), goyang pelan.
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + 4, y + 4, 26, 10, 0, 0, TAU); ctx.fill();
+    ctx.translate(x, y + 6);
+    ctx.rotate(sway);
+    const w = 64, h = w * (img.naturalHeight / img.naturalWidth);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  } else {
+    ctx.save(); ctx.translate(x, y);
+    // Bayangan.
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(4, 4, 26, 10, 0, 0, TAU); ctx.fill();
+    // Batang melengkung.
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -34, 14 + sway * 30, -62); ctx.stroke();
+    ctx.strokeStyle = '#a8763e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(7, -34, 13 + sway * 30, -56); ctx.stroke();
+    // Daun pelepah.
+    ctx.translate(14 + sway * 30, -62);
+    ctx.rotate(sway);
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI * 0.15 - (i / 5) * Math.PI * 0.7;
+      ctx.strokeStyle = i % 2 ? CFG.colors.leaf : CFG.colors.leafLight;
+      ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(Math.cos(a) * 26, Math.sin(a) * 26 - 6, Math.cos(a) * 44, Math.sin(a) * 44 + 14);
+      ctx.stroke();
+    }
+    // Kelapa.
+    ctx.fillStyle = '#6b4423';
+    ctx.beginPath(); ctx.arc(-6, 4, 5, 0, TAU); ctx.arc(5, 6, 5, 0, TAU); ctx.arc(0, 10, 5, 0, TAU); ctx.fill();
+    ctx.restore();
   }
-  // Kelapa.
-  ctx.fillStyle = '#6b4423';
-  ctx.beginPath(); ctx.arc(-6, 4, 5, 0, TAU); ctx.arc(5, 6, 5, 0, TAU); ctx.arc(0, 10, 5, 0, TAU); ctx.fill();
-  ctx.restore();
   if (hurt) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('×', x, y - 70); }
 }
 
 function drawRock(ctx, x, y) {
+  const img = SPRITES.rock;
+  if (spriteReady(img)) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 5, 26, 9, 0, 0, TAU); ctx.fill();
+    const w = 54, h = w * (img.naturalHeight / img.naturalWidth);
+    ctx.drawImage(img, x - w / 2, y + 8 - h, w, h);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 5, 26, 9, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#8a8d90'; ctx.beginPath(); ctx.moveTo(x - 24, y + 4); ctx.lineTo(x - 14, y - 20); ctx.lineTo(x + 8, y - 26); ctx.lineTo(x + 26, y - 6); ctx.lineTo(x + 20, y + 6); ctx.lineTo(x - 20, y + 8); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#a9adb0'; ctx.beginPath(); ctx.moveTo(x - 14, y - 20); ctx.lineTo(x + 8, y - 26); ctx.lineTo(x + 12, y - 12); ctx.lineTo(x - 8, y - 8); ctx.closePath(); ctx.fill();
@@ -127,6 +177,16 @@ function drawRock(ctx, x, y) {
 }
 
 function drawBush(ctx, x, y, t, phase) {
+  const img = SPRITES.bush;
+  if (spriteReady(img)) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 24, 8, 0, 0, TAU); ctx.fill();
+    const wob = Math.sin(t * 2 + phase) * 1.5;
+    const w = 50, h = w * (img.naturalHeight / img.naturalWidth);
+    ctx.drawImage(img, x - w / 2 + wob, y + 4 - h, w, h);
+    ctx.restore();
+    return;
+  }
   const wob = Math.sin(t * 2 + phase) * 2;
   ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 24, 8, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#2f6b2a';
@@ -209,6 +269,18 @@ function drawEnemies(ctx, S) {
 
 function drawBoar(ctx, b, t) {
   const run = b.state === 'charge' ? Math.sin(t * 14) * 3 : Math.sin(t * 4 + b.phase) * 1.5;
+  const img = SPRITES.boar;
+  if (spriteReady(img)) {
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 8, 26, 9, 0, 0, TAU); ctx.fill();
+    const bob = b.state === 'charge' ? Math.sin(t * 14) * 2 : 0;
+    ctx.translate(0, -8 + bob);
+    if ((b.face ?? 1) === -1) ctx.scale(-1, 1);
+    const w = 72, h = w * (img.naturalHeight / img.naturalWidth);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    return;
+  }
   ctx.save(); ctx.translate(b.x, b.y);
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(0, 8, 26, 9, 0, 0, TAU); ctx.fill();
   // Kaki.
@@ -228,6 +300,18 @@ function drawBoar(ctx, b, t) {
 
 function drawWolf(ctx, w, t) {
   const run = Math.sin(t * 16) * 4;
+  const img = SPRITES.wolf;
+  if (spriteReady(img)) {
+    ctx.save(); ctx.translate(w.x, w.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 8, 26, 9, 0, 0, TAU); ctx.fill();
+    const bob = Math.sin(t * 16) * 1.5;
+    ctx.translate(0, -10 + bob);
+    if ((w.face ?? 1) === -1) ctx.scale(-1, 1);
+    const sw = 72, sh = sw * (img.naturalHeight / img.naturalWidth);
+    ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+    ctx.restore();
+    return;
+  }
   ctx.save(); ctx.translate(w.x, w.y);
   ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(0, 8, 26, 9, 0, 0, TAU); ctx.fill();
   // Ekor.
@@ -260,42 +344,61 @@ function drawPlayer(ctx, S) {
   const { player: p, cam, now: t } = S;
   const bob = p.moving ? Math.sin(t * 11) * 2.5 : Math.sin(t * 2.4) * 1;
   const flash = p.hurtT > 0 && Math.floor(t * 16) % 2 === 0;
-  ctx.save(); ctx.translate(p.x, p.y);
-  // Bayangan.
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 12, 18, 7, 0, 0, TAU); ctx.fill();
-  ctx.globalAlpha = flash ? 0.45 : 1;
-  // Kaki.
-  ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-6 + (p.moving ? bob : 0), 12); ctx.moveTo(6, 2); ctx.lineTo(6 - (p.moving ? bob : 0), 12); ctx.stroke();
-  // Badan (baju).
-  ctx.fillStyle = '#c96f3f'; ctx.beginPath(); ctx.roundRect(-11, -14, 22, 18, 6); ctx.fill();
-  ctx.fillStyle = '#a8542c'; ctx.fillRect(-11, -2, 22, 4);
-  // Lengan + tombak / tangan.
-  ctx.strokeStyle = '#e8b88a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  const armSwing = p.swingT > 0 ? Math.sin((0.22 - p.swingT) / 0.22 * Math.PI) * -18 : 0;
-  ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-16, 2 + armSwing * 0.4); ctx.stroke();
-  if (p.spear) {
-    ctx.save(); ctx.translate(14, -6); ctx.rotate(p.facing * 0.5 + armSwing * 0.06);
-    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -26); ctx.stroke();
-    ctx.fillStyle = '#c9ced1'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-5, -24); ctx.lineTo(5, -24); ctx.closePath(); ctx.fill();
+  const img = p.spear ? SPRITES.player : SPRITES.playerNospear;
+  if (spriteReady(img)) {
+    ctx.save(); ctx.translate(p.x, p.y);
+    // Bayangan.
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 12, 18, 7, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = flash ? 0.45 : 1;
+    // Sprite hand-drawn (tinggi ~56px), naik-turun halus saat bergerak.
+    const h = 56, w = h * (img.naturalWidth / img.naturalHeight);
+    ctx.drawImage(img, -w / 2, -10 - h / 2 + bob, w, h);
+    // Obor di tangan kiri bila menyala (api digambar kode supaya tetap bernyala).
+    if (p.torchOn) {
+      const f = Math.sin(t * 11) * 2;
+      ctx.fillStyle = CFG.colors.fire;
+      ctx.beginPath(); ctx.moveTo(-22, 4); ctx.quadraticCurveTo(-22 + f, -12, -20, -16); ctx.quadraticCurveTo(-18 + f, -6, -16, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = CFG.colors.fireCore; ctx.beginPath(); ctx.arc(-19, -6, 3.5, 0, TAU); ctx.fill();
+    }
     ctx.restore();
-    ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(16, 2 + armSwing * 0.4); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(16, 2 + armSwing * 0.4); ctx.stroke();
+    ctx.save(); ctx.translate(p.x, p.y);
+    // Bayangan.
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 12, 18, 7, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = flash ? 0.45 : 1;
+    // Kaki.
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-6 + (p.moving ? bob : 0), 12); ctx.moveTo(6, 2); ctx.lineTo(6 - (p.moving ? bob : 0), 12); ctx.stroke();
+    // Badan (baju).
+    ctx.fillStyle = '#c96f3f'; ctx.beginPath(); ctx.roundRect(-11, -14, 22, 18, 6); ctx.fill();
+    ctx.fillStyle = '#a8542c'; ctx.fillRect(-11, -2, 22, 4);
+    // Lengan + tombak / tangan.
+    ctx.strokeStyle = '#e8b88a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    const armSwing = p.swingT > 0 ? Math.sin((0.22 - p.swingT) / 0.22 * Math.PI) * -18 : 0;
+    ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-16, 2 + armSwing * 0.4); ctx.stroke();
+    if (p.spear) {
+      ctx.save(); ctx.translate(14, -6); ctx.rotate(p.facing * 0.5 + armSwing * 0.06);
+      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -26); ctx.stroke();
+      ctx.fillStyle = '#c9ced1'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-5, -24); ctx.lineTo(5, -24); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(16, 2 + armSwing * 0.4); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(16, 2 + armSwing * 0.4); ctx.stroke();
+    }
+    // Kepala + topi jerami.
+    ctx.fillStyle = '#e8b88a'; ctx.beginPath(); ctx.arc(0, -22, 10, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(p.facing * 3 - 3, -23, 1.8, 0, TAU); ctx.arc(p.facing * 3 + 3, -23, 1.8, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#e8c87a'; ctx.beginPath(); ctx.ellipse(0, -28, 16, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#d9b45e'; ctx.beginPath(); ctx.ellipse(0, -31, 9, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-9, -30, 18, 2);
+    // Obor di tangan kiri bila menyala.
+    if (p.torchOn) {
+      const f = Math.sin(t * 11) * 2;
+      ctx.fillStyle = CFG.colors.fire;
+      ctx.beginPath(); ctx.moveTo(-20, -6); ctx.quadraticCurveTo(-20 + f, -20, -18, -24); ctx.quadraticCurveTo(-16 + f, -14, -14, -6); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   }
-  // Kepala + topi jerami.
-  ctx.fillStyle = '#e8b88a'; ctx.beginPath(); ctx.arc(0, -22, 10, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(p.facing * 3 - 3, -23, 1.8, 0, TAU); ctx.arc(p.facing * 3 + 3, -23, 1.8, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#e8c87a'; ctx.beginPath(); ctx.ellipse(0, -28, 16, 5, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#d9b45e'; ctx.beginPath(); ctx.ellipse(0, -31, 9, 5, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-9, -30, 18, 2);
-  // Obor di tangan kiri bila menyala.
-  if (p.torchOn) {
-    const f = Math.sin(t * 11) * 2;
-    ctx.fillStyle = CFG.colors.fire;
-    ctx.beginPath(); ctx.moveTo(-20, -6); ctx.quadraticCurveTo(-20 + f, -20, -18, -24); ctx.quadraticCurveTo(-16 + f, -14, -14, -6); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
   // Lingkaran jangkauan kumpul (halus). Koordinat dunia (sudah di-translate kamera).
   ctx.save(); ctx.globalAlpha = 0.16; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
   ctx.setLineDash([6, 8]); ctx.beginPath(); ctx.arc(p.x, p.y, CFG.player.gatherRange, 0, TAU); ctx.stroke(); ctx.restore();
@@ -316,7 +419,7 @@ function drawLighting(ctx, S) {
   if (!lightCanvas) { lightCanvas = document.createElement('canvas'); lightCanvas.width = W; lightCanvas.height = H; }
   const lctx = lightCanvas.getContext('2d');
   lctx.clearRect(0, 0, W, H);
-  lctx.fillStyle = `rgba(6,10,34,${(1 - d) * 0.62})`;
+  lctx.fillStyle = `rgba(6,10,34,${(1 - d) * 0.45})`;
   lctx.fillRect(0, 0, W, H);
   lctx.globalCompositeOperation = 'destination-out';
   for (const gl of glows) {

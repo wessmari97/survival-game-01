@@ -27,7 +27,17 @@ export function makeWorld(seed = 1337) {
   // Rumpun jungle (bayangan gelap) untuk variasi.
   const jungles = [];
   for (let i = 0; i < 7; i++) jungles.push({ x: randRange(rng, 300, 2100), y: randRange(rng, 300, 1300), r: randRange(rng, 90, 190) });
-  return { seed, nodes, pond, jungles, time: 0.12, day: 1, rain: 0, rainTarget: 0, rainT: 0 };
+  // Dekorasi tanah (rumput, bunga, kerikil) — deterministik dari seed.
+  const decor = [];
+  for (let i = 0; i < 110; i++) {
+    const x = randRange(rng, 150, W - 150), y = randRange(rng, 150, H - 150);
+    // Hanya di dalam rumput (elips dalam), bukan di pantai/laut.
+    const nx = (x - W / 2) / (W / 2 - 150), ny = (y - H / 2) / (H / 2 - 150);
+    if (nx * nx + ny * ny > 1) continue;
+    const r = rng();
+    decor.push({ x, y, kind: r < 0.55 ? 'tuft' : r < 0.8 ? 'flower' : 'pebble', phase: rng() * 6.28 });
+  }
+  return { seed, nodes, pond, jungles, decor, time: 0.12, day: 1, rain: 0, rainTarget: 0, rainT: 0 };
 }
 
 // Fraksi hari 0..1. 0.00-0.45 siang, 0.45-0.55 senja, 0.55-0.90 malam, 0.90-1.00 fajar.
@@ -36,9 +46,9 @@ export function isDusk(w) { return (w.time >= 0.45 && w.time < 0.55) || (w.time 
 export function daylight(w) {
   const t = w.time;
   if (t < 0.45) return 1;
-  if (t < 0.55) return lerp(1, 0.22, (t - 0.45) / 0.1);
-  if (t < 0.90) return 0.22;
-  return lerp(0.22, 1, (t - 0.90) / 0.1);
+  if (t < 0.55) return lerp(1, 0.38, (t - 0.45) / 0.1);
+  if (t < 0.90) return 0.38;
+  return lerp(0.38, 1, (t - 0.90) / 0.1);
 }
 export function skyColor(w) {
   const d = daylight(w);
