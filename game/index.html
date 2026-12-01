@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulau Bertahan — Survival Game</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0a1230; height: 100%; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+  #wrap { position: relative; width: 1280px; height: 800px; }
+  canvas { display: block; width: 1280px; height: 800px; background: #79b8e8; }
+  #help {
+    position: absolute; left: 14px; bottom: 74px; z-index: 5;
+    background: rgba(20,16,10,0.72); color: #f2e8d5; border: 1px solid rgba(255,217,74,0.35);
+    border-radius: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.55; max-width: 300px;
+  }
+  #help b { color: #ffd94a; }
+  #title {
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5;
+    color: #ffe9b0; font-weight: 800; font-size: 15px; letter-spacing: 2px;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.5); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="title">🏝 PULAU BERTAHAN</div>
+  <canvas id="game" width="1280" height="800"></canvas>
+  <div id="help">
+    <b>WASD / Panah</b> bergerak &nbsp;•&nbsp; <b>E</b> kumpulkan<br>
+    <b>Spasi / Klik</b> serang &nbsp;•&nbsp; <b>1-4</b> crafting<br>
+    <b>Q</b> makan Berry &nbsp;•&nbsp; <b>F</b> makan Daging<br>
+    Buat Api Unggun sebelum malam — serigala datang!
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
